@@ -4,7 +4,7 @@ const paymentService = require('../services/paymentService');
 const userService = require('../services/userService');
 const messages = require('../utils/messages');
 const config = require('../config');
-const { Markup } = require('telegraf');
+const { Markup, Input } = require('telegraf');
 const { formatPrice } = require('../utils/keyboard');
 
 module.exports = (bot) => {
@@ -86,7 +86,7 @@ module.exports = (bot) => {
             payment.paymentCode
         );
 
-        // 1. Send QR code to customer
+        // 1. Send QR code to customer (buffer first, fallback to text if VietQR returns SVG/fails)
         const caption =
             `⏳ <b>Đang chờ thanh toán ${formatPrice(totalPrice)}...</b>\n\n` +
             `Quét mã QR phía trên để chuyển khoản.\n\n` +
@@ -102,13 +102,35 @@ module.exports = (bot) => {
             `🚫 <b>KHÔNG</b> thay đổi nội dung chuyển khoản\n` +
             `✅ Sau khi CK thành công, hàng sẽ được\ngiao <b>tự động</b> trong vòng dưới 60 giây`;
 
-        await ctx.replyWithPhoto(payment.qrUrl, {
-            caption,
-            parse_mode: 'HTML',
-            ...Markup.inlineKeyboard([
-                [Markup.button.callback('❌ Hủy thanh toán', `cancel_order_${order.id}`)],
-            ]),
-        });
+        const payKeyboard = Markup.inlineKeyboard([
+            [Markup.button.callback('❌ Hủy thanh toán', `cancel_order_${order.id}`)],
+        ]);
+
+        const qrBuffer = await paymentService.fetchQRBuffer(payment.qrUrl);
+
+        if (qrBuffer) {
+            const inputFile = Input
+                ? Input.fromBuffer(qrBuffer, 'vietqr.png')
+                : { source: qrBuffer, filename: 'vietqr.png' };
+
+            await ctx.replyWithPhoto(inputFile, {
+                caption,
+                parse_mode: 'HTML',
+                ...payKeyboard,
+            });
+        } else {
+            const fallbackText =
+                `${caption}\n\n` +
+                `🏦 Ngân hàng: <b>${payment.bankName}</b>\n` +
+                `💳 STK: <code>${payment.accountNumber}</code>\n` +
+                `👤 Chủ TK: <b>${payment.accountName}</b>\n` +
+                `🔗 Link QR: ${payment.qrUrl}`;
+
+            await ctx.reply(fallbackText, {
+                parse_mode: 'HTML',
+                ...payKeyboard,
+            });
+        }
 
         // 2. Notify Admin
         const userName = [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ');
