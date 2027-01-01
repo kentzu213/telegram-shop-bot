@@ -537,14 +537,14 @@ module.exports = (bot) => {
             let customerMsg =
                 `✅ <b>ĐƠN HÀNG THÀNH CÔNG!</b>\n\n` +
                 `📦 ${state.productName} × ${state.quantity}\n\n` +
-                `🔑 <b>Thông tin tài khoản:</b>\n`;
+                `🔑 <b>Thông tin đơn hàng:</b>\n`;
 
             accounts.forEach((acc, i) => {
                 customerMsg += `${i + 1})\n<code>${acc}</code>\n`;
             });
 
-            customerMsg += `\n📖 <b>Hướng dẫn:</b> maill | passmail | passchatgpt\n` +
-                `log vào outlook.com để lấy code nha các bạn`;
+            customerMsg += `\n📖 <b>Hướng dẫn:</b> .... \n` +
+                `....`;
 
             // Send to customer
             try {

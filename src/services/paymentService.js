@@ -25,7 +25,7 @@ const paymentService = {
      * Generate unique payment code
      */
     generatePaymentCode() {
-        return `NAP PAY-${generateId()}`;
+        return `CHUYEN KHOAN -${generateId()}`;
     },
 
     /**
@@ -42,6 +42,28 @@ const paymentService = {
             `&addInfo=${encodedContent}` +
             `&accountName=${encodedName}`
         );
+    },
+
+    /**
+     * Fetch QR image buffer (follows VietQR redirects; returns null if SVG/unavailable)
+     */
+    async fetchQRBuffer(qrUrl, timeoutMs = 10000) {
+        try {
+            const res = await fetch(qrUrl, {
+                redirect: 'follow',
+                signal: AbortSignal.timeout(timeoutMs),
+            });
+            if (!res.ok) return null;
+
+            const contentType = (res.headers.get('content-type') || '').toLowerCase();
+            if (contentType.includes('svg')) return null;
+
+            const arrayBuffer = await res.arrayBuffer();
+            const buffer = Buffer.from(arrayBuffer);
+            return buffer.length > 0 ? buffer : null;
+        } catch {
+            return null;
+        }
     },
 
     /**
